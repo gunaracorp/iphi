@@ -14,9 +14,10 @@ export default async function PortalLayout({ children }: { children: React.React
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  // Jumlah notifikasi belum dibaca (nyata)
+  // Logo resmi: unggahan CMS bila ada, selain itu fallback logo tersemat
+  // (lihat /api/public/logo) — portal selalu tampil dengan logo resmi.
   const logoFileId = getSetting("org_logo_file_id", "");
-  const logoUrl = logoFileId ? `/api/public/logo?v=${logoFileId}` : null;
+  const logoUrl = `/api/public/logo?v=${logoFileId || "resmi"}`;
   const unread = (getDb()
     .prepare("SELECT count(*) c FROM notifications WHERE user_id = ? AND is_read = 0")
     .get(user.id) as { c: number }).c;

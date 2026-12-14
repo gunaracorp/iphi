@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const logoFileId = getSetting("org_logo_file_id", "");
-  const logoUrl = logoFileId ? `/api/public/logo?v=${logoFileId}` : null;
+  const logoUrl = `/api/public/logo?v=${logoFileId || "resmi"}`;
   const ctx = await getAuthContext();
   // Pengguna tanpa permission admin apa pun tidak boleh masuk area admin
   if (!ctx || ctx.permissions.length === 0) {

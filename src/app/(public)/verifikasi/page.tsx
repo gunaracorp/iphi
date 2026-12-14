@@ -5,6 +5,8 @@ import Link from "next/link";
 import { VerifyManualForm } from "@/components/site/verify-manual-form";
 import { ShieldCheck, QrCode, Lock } from "lucide-react";
 
+export const dynamic = "force-dynamic"; // data dari DB/CMS — selalu render server-side terkini
+
 export const metadata = {
   title: "Verifikasi KTA",
   description: "Verifikasi keaslian Kartu Tanda Anggota IPHI melalui QR code atau kode verifikasi.",

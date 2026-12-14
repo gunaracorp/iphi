@@ -37,5 +37,6 @@ nohup.out
 docs/INITIAL-CREDENTIALS-DEV.txt
 /dist/
 
-# Prisma client hasil generate (jangan di-commit; dibuat saat build)
-/src/generated/
+# Prisma 8: klien berbasis kontrak — prisma/schema.json + prisma/schema.d.ts
+# hasil `prisma contract emit` DI-COMMIT (setara package-lock.json).
+# Tidak ada lagi klien hasil-generate (src/generated sudah tidak dipakai).

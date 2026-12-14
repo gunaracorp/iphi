@@ -151,7 +151,7 @@ flowchart LR
 | Kartu | SVG + pdf-lib, qrcode + bwip-js | KTA PNG/PDF + QR + barcode |
 | Validasi | zod | Validasi input di seluruh API |
 | Monitoring | Sentry 11 (auto-setup integrasi Vercel) | Error server & browser + source map |
-| Data produksi | Prisma 7 + Prisma Postgres (skema 45 tabel siap) | Jalur cutover PostgreSQL Vercel |
+| Data produksi | **Prisma 8** berbasis kontrak + Prisma Postgres (kontrak 45 tabel di-commit) | Jalur cutover PostgreSQL Vercel |
 | Deployment | ZCode Sites (live) & Vercel (integrasi 2 marketplace) | Health check `GET /` 200 |
 
 ---
@@ -263,9 +263,10 @@ Repositori ini siap deploy ke Vercel dengan **dua integrasi marketplace**: **Sen
 
 - `src/instrumentation.ts` + `src/instrumentation-client.ts` — init Sentry otomatis saat env tersedia (no-op tanpa DSN)
 - `next.config.ts` — `withSentryConfig` untuk source map & release
-- `prisma/schema.prisma` — skema **45 tabel** hasil mirror dari skema SQLite hidup (generator: `scripts/generate-prisma-schema.mjs`)
-- `src/lib/prisma.ts` — klien Prisma 7 dengan driver adapter (rust-free)
-- `vercel.json` — build menjalankan `prisma generate && next build`
+- `prisma/schema.prisma` — kontrak data **45 tabel** hasil mirror dari skema SQLite hidup (generator: `scripts/generate-prisma-schema.mjs`)
+- `prisma/schema.json` + `prisma/schema.d.ts` — kontrak ter-emit (`npm run prisma:emit`), di-commit setara package-lock
+- `src/lib/prisma.ts` — klien **Prisma 8** berbasis kontrak (`@prisma/orm-sqlite`, nol generate)
+- `vercel.json` — build `next build` murni; Prisma 8 tak butuh langkah generate saat build
 
 Panduan langkah demi langkah: **[docs/VERCEL-DEPLOY.md](docs/VERCEL-DEPLOY.md)**.
 

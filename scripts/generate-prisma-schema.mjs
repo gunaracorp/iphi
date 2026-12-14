@@ -1,9 +1,13 @@
 /**
  * GENERATOR prisma/schema.prisma dari skema SQLite SIPHI yang hidup.
- * Menjamin schema Prisma selalu mirror dengan database nyata (6 migrasi + seed).
+ * Menjamin kontrak Prisma selalu mirror dengan database nyata (6 migrasi + seed).
  *
  * Pemakaian: DATABASE_PATH=./data/siphi.db node scripts/generate-prisma-schema.mjs
- * Hasil: prisma/schema.prisma (commit hasilnya; src/generated/prisma TIDAK di-commit).
+ * Hasil: prisma/schema.prisma (commit), lalu `npm run prisma:emit` untuk
+ * memperbarui prisma/schema.json + prisma/schema.d.ts (keduanya juga di-commit).
+ *
+ * Prisma 8: tanpa blok generator/datasource; direktif "// use prisma-8" wajib
+ * sebagai penanda PSL v8 (kontrak), koneksi dideklarasikan di prisma.config.ts.
  *
  * Konvensi:
  *  - PK INTEGER AUTOINCREMENT -> Int @id @default(autoincrement())
@@ -37,25 +41,20 @@ const prismaType = (decl) => {
 };
 const sanitizeIdent = (s) => s.replace(/[^A-Za-z0-9_]/g, "_");
 
-let out = `// prisma/schema.prisma — GENERATE OTOMATIS dari skema SQLite SIPHI.
-// Sumber: scripts/generate-prisma-schema.mjs (jalankan ulang bila migrasi berubah).
+let out = `// use prisma-8
 //
-// Lokal/dev   : provider "sqlite" + driver adapter @prisma/adapter-better-sqlite3
-// Produksi    : ganti provider ke "postgresql" lalu \`prisma db push\` (lihat docs/VERCEL-DEPLOY.md)
+// prisma/schema.prisma — KONTRAK DATA SIPHI (Prisma 8, berbasis kontrak).
+// GENERATE OTOMATIS oleh scripts/generate-prisma-schema.mjs dari skema SQLite hidup.
+// Setelah menjalankan ulang skrip ini, jalankan \`npm run prisma:emit\` agar
+// prisma/schema.json + prisma/schema.d.ts (klien runtime) ikut diperbarui.
+//
+// Lokal/dev : SQLite via @prisma/orm-sqlite (klien: sqlite({ contract, path }))
+// Produksi  : PostgreSQL via @prisma/orm-postgres (Vercel + Prisma Postgres,
+//             lihat docs/VERCEL-DEPLOY.md)
 //
 // Catatan desain: FK saat ini dipetakan sebagai kolom skalar berkom komentar
 // /// FK -> tabel.kolom. Deklarasi relasi eksplisit menyusul pada tahap cutover
 // Postgres agar tidak mengubah perilaku layer SQLite yang sedang berjalan.
-
-generator prisma_client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-  runtime  = "nodejs"
-}
-
-datasource db {
-  provider = "sqlite"
-}
 `;
 
 for (const t of tables) {

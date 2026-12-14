@@ -14,9 +14,10 @@ Panduan deploy SIPHI ke Vercel dengan **dua integrasi marketplace yang auto-setu
 | Vercel — mode produksi | **Prisma Postgres** (integrasi marketplace) | Skema siap (45 tabel) | Tahap cutover layer kueri bertahap |
 
 > **Jujur & penting:** filesystem Vercel bersifat read-only/ephemeral untuk fungsi.
-> SQLite file tidak bertahan di sana. Prisma Postgres + skema lengkap sudah tersedia
-> (`prisma/schema.prisma`), dan `src/lib/prisma.ts` sudah terpasang dengan driver
-> adapter — pemindahan kueri per modul (`getDb()` → `getPrisma()`) adalah pekerjaan
+> SQLite file tidak bertahan di sana. Prisma Postgres + kontrak lengkap sudah
+> tersedia (Prisma 8 berbasis kontrak — `prisma/schema.json` di-commit, nol
+> generate; klien v8 terpasang di `src/lib/prisma.ts`), pemindahan kueri per
+> modul (`getDb()` better-sqlite3 → `getDb()` klien kontrak v8) adalah pekerjaan
 > bertahap berikutnya. Untuk produksi penuh hari ini, tetap gunakan deploy ZCode Sites.
 
 ---
@@ -25,21 +26,30 @@ Panduan deploy SIPHI ke Vercel dengan **dua integrasi marketplace yang auto-setu
 
 ### 1. Import repositori
 1. Buka [vercel.com/new](https://vercel.com/new) dan pilih repo `gunaracorp/iphi`.
-2. Vercel mendeteksi Next.js otomatis. `vercel.json` sudah memastikan build
-   menjalankan `prisma generate && next build`.
+2. Vercel mendeteksi Next.js otomatis. `vercel.json` menetapkan `next build` —
+   dengan Prisma 8 berbasis kontrak **tidak ada langkah `prisma generate`**:
+   kontrak (`prisma/schema.json` + `prisma/schema.d.ts`) ikut repo, klien
+   runtime membacanya saat boot. Build lebih cepat dan deterministik.
 
 ### 2. Aktifkan integrasi **Prisma** (database)
 - Pada dialog *Deploy → Marketplace/Integrations* (atau tab **Storage**), pilih
   **Prisma — Prisma Postgres** dan klik **Add**.
 - Vercel membuat instance + akun/ruang kerja Prisma **otomatis** dan menyuntikkan
   env var `POSTGRES_PRISMA_URL` ke proyek — tanpa konfigurasi manual.
-- Buat skema di database (sekali saja, dari mesin lokal atau terminal Vercel):
+- Buat skema di database (sekali saja, dari mesin lokal atau terminal Vercel).
+  Prisma 8 memakai `db init` (aditif + menandatangani database dengan kontrak):
 
 ```bash
 npm ci
+# tukar ke paket Postgres v8 (sekali saja — tambah devDependency):
+npm i -D @prisma/orm-postgres@8.0.0-rc.28 pg && npm i @prisma/orm-postgres@8.0.0-rc.28
+# di prisma.config.ts & src/lib/prisma.ts ganti import orm-sqlite -> orm-postgres
+#   config: defineConfig dari '@prisma/orm-postgres/config' (+ capabilities postgres18)
+#   runtime: postgres({ contract, url: POSTGRES_PRISMA_URL })
 # salin POSTGRES_PRISMA_URL dari dashboard Vercel (Settings → Environment Variables)
 export POSTGRES_PRISMA_URL="prisma+postgres://..."
-npx prisma db push        # membuat 45 tabel di Prisma Postgres
+npx prisma contract emit    # samakan kontrak (opsional, file sudah di-commit)
+npx prisma db init          # membuat 45 tabel di Prisma Postgres + tanda tangan kontrak
 ```
 
 > Bila hanya ingin **mode demo** tanpa database: lewati langkah ini dan set

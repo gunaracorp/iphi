@@ -1,21 +1,35 @@
 import "dotenv/config";
-import { defineConfig } from "prisma/config";
+import { defineConfig as sqliteConfig } from "@prisma/orm-sqlite/config";
+import { definePrismaConfig } from "prisma/config";
 
 /**
- * Konfigurasi Prisma 7 (CLI) — SIPHI.
- * - Skema: prisma/schema.prisma (di-generate dari skema SQLite hidup oleh
- *   scripts/generate-prisma-schema.mjs).
- * - URL migrasi di sini (Prisma 7 tidak lagi memakai `url` di schema).
- *   Lokal/dev: file SQLite. Produksi (Vercel + Prisma Postgres):
- *   POSTGRES_PRISMA_URL yang disuntik integrasi marketplace.
+ * Konfigurasi Prisma 8 (CLI berbasis kontrak) — SIPHI.
+ *
+ * Prisma 8 tidak lagi memakai blok `datasource` di schema.prisma dan tidak ada
+ * `prisma generate`; koneksi database dan lokasi kontrak dideklarasikan di sini.
+ *
+ * Alur: edit prisma/schema.prisma -> `npm run prisma:emit` (menghasilkan
+ * prisma/schema.json + prisma/schema.d.ts yang di-commit) -> klien runtime di
+ * src/lib/prisma.ts membaca kontrak tersebut.
+ *
+ * Koneksi:
+ * - Lokal/dev  : SQLite di data/siphi.db (satu sumber data dengan layer aktif
+ *                src/lib/db.ts yang memakai better-sqlite3 langsung).
+ * - Produksi   : Vercel + Prisma Postgres menyuntik POSTGRES_PRISMA_URL otomatis
+ *                dari integrasi marketplace; cutover ke
+ *                @prisma/orm-postgres/config + @prisma/orm-postgres/runtime
+ *                (ganti import di berkas ini dan src/lib/prisma.ts — lihat
+ *                docs/VERCEL-DEPLOY.md).
  */
-export default defineConfig({
-  schema: "prisma/schema.prisma",
-  datasource: {
-    url:
-      process.env.POSTGRES_PRISMA_URL ??
-      process.env.PRISMA_MIGRATE_URL ??
-      process.env.DATABASE_URL ??
-      "file:./data/siphi.db",
-  },
+const connection =
+  process.env.POSTGRES_PRISMA_URL ??
+  process.env.PRISMA_MIGRATE_URL ??
+  process.env.DATABASE_URL ??
+  "file:./data/siphi.db";
+
+export default definePrismaConfig({
+  orm: sqliteConfig({
+    contract: "./prisma/schema.prisma",
+    db: { connection },
+  }),
 });

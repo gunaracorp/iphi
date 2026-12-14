@@ -20,8 +20,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: [
     "better-sqlite3",
     "sharp",
-    "@prisma/client",
-    "@prisma/adapter-better-sqlite3",
+    // Prisma 8 (berbasis kontrak) — murni JS, aman dibundel Turbopack;
+    // hanya paket native yang tetap dieksternalkan.
   ],
   // Izinkan akses sumber daya dev (font/HMR/RSC) dari host gateway preview
   // dan akses lokal 127.0.0.1 — diperlukan agar hidrasi berjalan di preview.

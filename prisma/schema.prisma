@@ -1,22 +1,22 @@
-// prisma/schema.prisma — GENERATE OTOMATIS dari skema SQLite SIPHI.
+// use prisma-8
+//
+// prisma/schema.prisma — KONTRAK DATA SIPHI (Prisma 8, berbasis kontrak).
 // Sumber: scripts/generate-prisma-schema.mjs (jalankan ulang bila migrasi berubah).
 //
-// Lokal/dev   : provider "sqlite" + driver adapter @prisma/adapter-better-sqlite3
-// Produksi    : ganti provider ke "postgresql" lalu `prisma db push` (lihat docs/VERCEL-DEPLOY.md)
+// Prisma 8 TIDAK lagi memakai blok generator/datasource di schema dan tidak ada
+// `prisma generate`. Alur kerjanya:
+//   1. Edit model di bawah (PSL v8).
+//   2. `npm run prisma:emit`  ->  prisma/schema.json + prisma/schema.d.ts
+//      (dua berkas kontrak ini DI-COMMIT, setara package-lock.json).
+//   3. Klien runtime (src/lib/prisma.ts) memuat kontrak tersebut — nol generate.
+//
+// Lokal/dev   : SQLite via @prisma/orm-sqlite  (klien: sqlite({ contract, path }))
+// Produksi    : PostgreSQL via @prisma/orm-postgres (Vercel + Prisma Postgres,
+//               koneksi disuntik integrasi marketplace — lihat docs/VERCEL-DEPLOY.md)
 //
 // Catatan desain: FK saat ini dipetakan sebagai kolom skalar berkom komentar
 // /// FK -> tabel.kolom. Deklarasi relasi eksplisit menyusul pada tahap cutover
 // Postgres agar tidak mengubah perilaku layer SQLite yang sedang berjalan.
-
-generator prisma_client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-  runtime  = "nodejs"
-}
-
-datasource db {
-  provider = "sqlite"
-}
 
 model announcements {
   id Int @id @default(autoincrement())

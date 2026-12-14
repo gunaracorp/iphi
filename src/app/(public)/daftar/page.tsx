@@ -3,6 +3,8 @@
  */
 import { RegistrationWizard } from "@/components/site/registration-wizard";
 
+export const dynamic = "force-dynamic"; // data dari DB/CMS — selalu render server-side terkini
+
 export const metadata = {
   title: "Pendaftaran Anggota",
   description: "Daftar menjadi anggota Ikatan Persaudaraan Haji Indonesia melalui portal digital resmi.",

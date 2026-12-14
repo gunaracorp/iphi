@@ -5,6 +5,8 @@
 import { LoginForm } from "@/components/site/login-form";
 import { IphiLogo } from "@/components/site/logo";
 
+export const dynamic = "force-dynamic"; // data dari DB/CMS — selalu render server-side terkini
+
 export const metadata = { title: "Masuk", robots: { index: false, follow: false } };
 
 export default function LoginPage() {

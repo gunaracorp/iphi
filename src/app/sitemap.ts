@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base =
     process.env.APP_URL ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
-  const statics = ["", "/profil", "/sejarah", "/visi-misi", "/berita", "/agenda", "/verifikasi", "/kontak", "/faq", "/kebijakan-privasi", "/ketentuan-penggunaan", "/daftar"];
+  const statics = ["", "/profil", "/sejarah", "/visi-misi", "/ad-art", "/berita", "/agenda", "/verifikasi", "/kontak", "/faq", "/kebijakan-privasi", "/ketentuan-penggunaan", "/daftar"];
   let news: Array<{ slug: string; published_at: string | null }> = [];
   try {
     news = getDb()

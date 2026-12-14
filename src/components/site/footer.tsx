@@ -22,6 +22,7 @@ export function SiteFooter({ logoUrl = null }: { logoUrl?: string | null }) {
             <li><Link href="/sejarah" className="hover:text-gold-light">Sejarah</Link></li>
             <li><Link href="/visi-misi" className="hover:text-gold-light">Visi &amp; Misi</Link></li>
             <li><Link href="/pengurus" className="hover:text-gold-light">Pengurus &amp; Struktur</Link></li>
+            <li><Link href="/ad-art" className="hover:text-gold-light">AD/ART &amp; Muktamar</Link></li>
             <li><Link href="/agenda" className="hover:text-gold-light">Agenda Kegiatan</Link></li>
           </ul>
         </nav>

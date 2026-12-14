@@ -12,6 +12,7 @@ const NAV = [
   { href: "/", label: "Beranda" },
   { href: "/profil", label: "Profil" },
   { href: "/pengurus", label: "Pengurus" },
+  { href: "/ad-art", label: "AD/ART" },
   { href: "/berita", label: "Berita" },
   { href: "/agenda", label: "Agenda" },
   { href: "/verifikasi", label: "Verifikasi KTA" },

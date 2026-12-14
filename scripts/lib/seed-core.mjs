@@ -9,8 +9,10 @@
  *     situs dapat login tanpa akses ke file kredensial lokal.
  *
  * PENTING:
- * - Seluruh nama orang/organisasi daerah di bawah adalah IDENTITAS FIKTIF
- *   untuk pengembangan (development), bukan data organisasi sungguhan.
+ * - Data pengurus pusat, unit wilayah terverifikasi, halaman CMS, dan berita
+ *   Muktamar berasal dari riset sumber publik terverifikasi — SATU SUMBER di
+ *   scripts/lib/official-content.mjs (dipakai juga apply-official-data.mjs).
+ * - Data keanggotaan demo tetap IDENTITAS FIKTIF untuk pengembangan.
  * - Struktur & kebijakan (masa berlaku kartu, format nomor) bisa diubah
  *   admin pusat lewat modul pengaturan; seed hanya memberi nilai awal.
  * - Idempoten: aman dijalankan ulang (terjaga via setting `seed_version`).
@@ -24,6 +26,16 @@ import {
   encryptForStorage,
   normalizePhone,
 } from "../../src/lib/security.ts";
+import {
+  PUSAT_ORG,
+  PUSAT_OFFICERS,
+  PW_UNITS,
+  CMS_PROFIL,
+  CMS_SEJARAH,
+  CMS_VISI_MISI,
+  CMS_AD_ART,
+  NEWS_MUKTAMAR_VIII,
+} from "./official-content.mjs";
 
 /**
  * Menjalankan seed lengkap ke sebuah koneksi better-sqlite3.
@@ -227,8 +239,12 @@ export function seedDatabase(db, opts = {}) {
       `INSERT INTO organizations (uuid, code, name, level, parent_id, address, work_area, is_active, tenure_start, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
     );
-    const orgRoot = insOrg.run(uuid(), "PUSAT-00", "Pengurus Pusat IPHI", "pusat", null,
-      "Jakarta", "Seluruh Indonesia", "2024-04-01", now()).lastInsertRowid;
+    const orgRoot = insOrg.run(uuid(), "PUSAT-00", PUSAT_ORG.name, "pusat", null,
+      PUSAT_ORG.address, "Seluruh Indonesia", PUSAT_ORG.tenureStart, now()).lastInsertRowid;
+    // Identitas resmi unit akar: SK hasil Muktamar VIII + masa bakti 2026–2031
+    db.prepare(
+      "UPDATE organizations SET sk_number = ?, sk_date = ?, tenure_end = ?, phone = ?, email = ? WHERE id = ?"
+    ).run(PUSAT_ORG.skNumber, PUSAT_ORG.skDate, PUSAT_ORG.tenureEnd, PUSAT_ORG.phone, PUSAT_ORG.email, orgRoot);
 
     // Admin pusat & operator pusat ditautkan ke root (scope nasional)
     db.prepare("UPDATE user_roles SET organization_id = ? WHERE user_id = ? AND organization_id IS NULL AND role_id IN (SELECT id FROM roles WHERE code IN ('admin_pusat','operator_pusat'))")
@@ -261,19 +277,40 @@ export function seedDatabase(db, opts = {}) {
       "Manggarai, Tebet", "Kel. Manggarai", "2024-04-01", now()).lastInsertRowid;
 
     // Wilayah kedua untuk uji isolasi scope
-    const wJabar = insOrg.run(uuid(), "W-JABAR", "IPHI Wilayah Jawa Barat (Contoh)", "wilayah", orgRoot,
+    const wJabar = insOrg.run(uuid(), "W-JABAR", "IPHI Wilayah Jawa Barat", "wilayah", orgRoot,
       "Bandung", "Provinsi Jawa Barat", "2024-04-01", now()).lastInsertRowid;
-    const dBandung = insOrg.run(uuid(), "D-JABAR-BDG", "IPHI Daerah Kota Bandung (Contoh)", "daerah", wJabar,
+    const dBandung = insOrg.run(uuid(), "D-JABAR-BDG", "IPHI Daerah Kota Bandung", "daerah", wJabar,
       "Bandung", "Kota Bandung", "2024-04-01", now()).lastInsertRowid;
+
+    // Pengurus Wilayah terverifikasi dari sumber publik (PW lain ditambahkan
+    // admin pusat melalui modul organisasi)
+    const pwRows = PW_UNITS.map((pw) => ({
+      id: insOrg.run(uuid(), pw.code, pw.name, "wilayah", orgRoot,
+        pw.address, pw.workArea, "2024-04-01", now()).lastInsertRowid,
+      pw,
+    }));
+    for (const { id, pw } of pwRows) {
+      if (pw.tenureStart) {
+        db.prepare("UPDATE organizations SET tenure_start = ?, tenure_end = ? WHERE id = ?")
+          .run(pw.tenureStart, pw.tenureEnd, id);
+      }
+    }
 
     // Pengurus contoh (fiktif)
     const insOfficer = db.prepare(
       `INSERT INTO organization_officers (organization_id, name, position, position_order, is_active, start_date, sk_number)
        VALUES (?, ?, ?, ?, 1, ?, ?)`
     );
-    insOfficer.run(orgRoot, "PENGURUS PUSAT (ISI DATA RESMI)", "Ketua Umum", 1, "2024-04-01", "MENUNGGU SK RESMI");
-    insOfficer.run(orgRoot, "PENGURUS PUSAT (ISI DATA RESMI)", "Sekretaris Jenderal", 2, "2024-04-01", "MENUNGGU SK RESMI");
-    insOfficer.run(orgRoot, "PENGURUS PUSAT (ISI DATA RESMI)", "Bendahara Umum", 3, "2024-04-01", "MENUNGGU SK RESMI");
+    // Pengurus pusat resmi hasil Muktamar VIII (bendahara menunggu SK resmi)
+    PUSAT_OFFICERS.forEach((o, i) => {
+      insOfficer.run(orgRoot, o.name, o.position, i + 1, o.startDate, null);
+    });
+    // Pengurus wilayah terverifikasi
+    for (const { id, pw } of pwRows) {
+      pw.officers.forEach((o, i) => {
+        insOfficer.run(id, o.name, o.position, i + 1, o.startDate, null);
+      });
+    }
 
     // ============================================================
     // 5. JENIS KEANGGOTAAN
@@ -288,21 +325,10 @@ export function seedDatabase(db, opts = {}) {
     const insPage = db.prepare(
       "INSERT OR IGNORE INTO content_pages (slug, title, body) VALUES (?, ?, ?)"
     );
-    insPage.run(
-      "profil",
-      "Profil IPHI",
-      `## Tentang Kami\n\nIkatan Persaudaraan Haji Indonesia (IPHI) adalah organisasi kebajikan independen, berakidah Islam, berasaskan Pancasila, dan menjadi wadah persaudaraan para alumni haji Indonesia.\n\n**Berdiri:** 22 Maret 1990 di Jakarta.\n\n*Catatan pengembangan: isi halaman ini dikelola oleh administrator melalui CMS tanpa mengubah source code. Isi resmi organisasi ditambahkan oleh pengurus.*`
-    );
-    insPage.run(
-      "sejarah",
-      "Sejarah Organisasi",
-      `## Sejarah\n\nIPHI berdiri pada 22 Maret 1990 di Jakarta sebagai wadah persaudaraan para alumni haji Indonesia.\n\n*Catatan pengembangan: narasi sejarah lengkap ditambahkan oleh pengurus pusat melalui CMS.*`
-    );
-    insPage.run(
-      "visi-misi",
-      "Visi dan Misi",
-      `## Visi\n\nTerwujudnya Haji Mabrur Sepanjang Hayat.\n\n## Misi\n\n1. Menjaga kemabruran haji.\n2. Memberdayakan potensi haji.\n3. Mengembangkan dakwah bilhal demi kemaslahatan umat dan bangsa.`
-    );
+    insPage.run("profil", "Profil IPHI", CMS_PROFIL);
+    insPage.run("sejarah", "Sejarah Organisasi", CMS_SEJARAH);
+    insPage.run("visi-misi", "Visi dan Misi", CMS_VISI_MISI);
+    insPage.run("ad-art", "AD/ART dan Hasil Muktamar", CMS_AD_ART);
     insPage.run(
       "kebijakan-privasi",
       "Kebijakan Privasi",
@@ -346,6 +372,17 @@ export function seedDatabase(db, opts = {}) {
       "Setiap anggota disetujui mendapatkan nomor anggota nasional unik dan kartu digital dengan QR yang dapat diverifikasi di situs resmi.",
       "Kartu Tanda Anggota (KTA) digital diterbitkan otomatis setelah permohonan disetujui pengurus berwenang.\n\nFitur keamanan KTA:\n\n- Nomor anggota unik secara nasional dan tidak berubah saat pindah wilayah.\n- QR code berisi token kriptografis acak (bukan data pribadi).\n- Verifikasi publik hanya menampilkan informasi minimum.\n- Token dapat dicabut dan diterbitkan ulang bila kartu hilang.",
       "berita", now(), orgRoot
+    );
+    // Berita resmi: hasil Muktamar VIII (riset sumber publik terverifikasi)
+    insNews.run(
+      uuid(),
+      NEWS_MUKTAMAR_VIII.slug,
+      NEWS_MUKTAMAR_VIII.title,
+      NEWS_MUKTAMAR_VIII.excerpt,
+      NEWS_MUKTAMAR_VIII.body,
+      NEWS_MUKTAMAR_VIII.category,
+      NEWS_MUKTAMAR_VIII.publishedAt,
+      orgRoot
     );
 
     const insEvent = db.prepare(

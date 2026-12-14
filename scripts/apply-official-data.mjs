@@ -1,20 +1,22 @@
 /**
- * TERAPKAN DATA RESMI IPHI (riset sumber publik) ke database SIPHI.
+ * TERAPKAN KONTEN RESMI IPHI (hasil riset sumber publik terverifikasi)
+ * ke database SIPHI yang SUDAH BERJALAN.
+ *
+ * Untuk database BARU, konten yang sama sudah ditanam oleh
+ * scripts/lib/seed-core.mjs (bootstrap otomatis) — berkas ini untuk
+ * menyegarkan database lama tanpa menjalankan ulang seed.
  *
  * Yang dilakukan:
  *  1. Logo resmi IPHI (PNG transparan hasil olahan) -> files(kind='logo') + setting org_logo_file_id
- *  2. Pengaturan Data Resmi Organisasi:
- *     - org_name_official    : Ikatan Persaudaraan Haji Indonesia (IPHI)
- *     - secretariat_address  : Gedung Persaudaraan Haji, Jl. Tegalan No. 1, Matraman, Jakarta Timur 13140
- *     - secretariat_phone    : (021) 8576645
- *     - secretariat_email    : ppiphi@yahoo.co.id
- *  3. Unit akar (Pengurus Pusat IPHI): alamat, telepon, email, masa bakti 2026-09-20 (Muktamar VIII)
- *  4. Pengurus Pusat (data publik, SK resmi menyusul):
- *     - Ketua Umum           : Mayjen TNI (Pur) Dr. H. Ahmad Yani Basuki, M.Si.
- *     - Sekretaris Jenderal  : Abidinsyah Siregar
- *     - Bendahara Umum       : ditandai menunggu SK resmi (tidak ada data publik)
- *  5. Halaman CMS profil & sejarah diperkaya data terverifikasi
- *  6. Jejak audit dengan daftar sumber
+ *  2. Pengaturan Data Resmi Organisasi (nama, sekretariat, telepon, email)
+ *  3. Unit akar (PP IPHI): alamat, kontak, SK hasil Muktamar VIII, masa bakti 2026-09-20 s.d. 2031-09-19
+ *  4. Pengurus pusat terverifikasi:
+ *     - Ketua Umum          : Mayjen TNI (Purn.) Dr. H. Ahmad Yani Basuki, M.Si.
+ *     - Sekretaris Jenderal : Dr. H. Abidinsyah Siregar, DHSM., MBA., M.Kes.
+ *     - Bendahara Umum      : hanya diganti bila masih placeholder (nama asli admin tidak disentuh)
+ *  5. Halaman CMS: profil, sejarah, visi-misi (segarkan) + ad-art (baru, INSERT OR IGNORE)
+ *  6. Berita hasil Muktamar VIII (INSERT bila slug belum ada)
+ *  7. Jejak audit dengan daftar sumber
  *
  * Idempoten: aman dijalankan berulang.
  * Jalankan: node scripts/apply-official-data.mjs
@@ -24,6 +26,16 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID, createHash } from "node:crypto";
+import {
+  PUSAT_ORG,
+  PUSAT_OFFICERS,
+  CMS_PROFIL,
+  CMS_SEJARAH,
+  CMS_VISI_MISI,
+  CMS_AD_ART,
+  NEWS_MUKTAMAR_VIII,
+  SOURCES,
+} from "./lib/official-content.mjs";
 import "./lib/env-loader.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -100,111 +112,107 @@ const run = db.transaction(() => {
   // ---------- 2. Pengaturan data resmi ----------
   const official = {
     org_name_official: "Ikatan Persaudaraan Haji Indonesia (IPHI)",
-    secretariat_address:
-      "Gedung Persaudaraan Haji, Jl. Tegalan No. 1, Matraman, Jakarta Timur 13140",
-    secretariat_phone: "(021) 8576645",
-    secretariat_email: "ppiphi@yahoo.co.id",
+    secretariat_address: PUSAT_ORG.address,
+    secretariat_phone: PUSAT_ORG.phone,
+    secretariat_email: PUSAT_ORG.email,
   };
   for (const [k, v] of Object.entries(official)) setSetting.run(k, v);
   console.log("[apply] Pengaturan data resmi diperbarui:", Object.keys(official).join(", "));
 
-  // ---------- 3. Unit akar Pengurus Pusat ----------
+  // ---------- 3. Unit akar Pengurus Pusat (Muktamar VIII) ----------
   const root = db
     .prepare("SELECT id FROM organizations WHERE level = 'pusat' AND deleted_at IS NULL ORDER BY id LIMIT 1")
     .get();
   if (root) {
     db.prepare(
       `UPDATE organizations
-         SET address = 'Gedung Persaudaraan Haji, Jl. Tegalan No. 1, Matraman, Jakarta Timur 13140',
-             phone = '(021) 8576645',
-             email = 'ppiphi@yahoo.co.id',
-             tenure_start = '2026-09-20',
+         SET name = ?, address = ?, phone = ?, email = ?,
+             tenure_start = ?, tenure_end = ?, sk_number = ?, sk_date = ?,
              updated_at = datetime('now')
        WHERE id = ?`
-    ).run(root.id);
-    console.log(`[apply] Unit akar #${root.id}: alamat/kontak/masa bakti diperbarui`);
+    ).run(
+      PUSAT_ORG.name,
+      PUSAT_ORG.address,
+      PUSAT_ORG.phone,
+      PUSAT_ORG.email,
+      PUSAT_ORG.tenureStart,
+      PUSAT_ORG.tenureEnd,
+      PUSAT_ORG.skNumber,
+      PUSAT_ORG.skDate,
+      root.id
+    );
+    console.log(`[apply] Unit akar #${root.id}: nama/kontak/SK/masa bakti 2026–2031 diperbarui`);
 
-    // ---------- 4. Pengurus pusat (data publik) ----------
+    // ---------- 4. Pengurus pusat terverifikasi ----------
     const upd = db.prepare(
       `UPDATE organization_officers
-         SET name = ?, sk_number = ?, start_date = '2026-09-20', updated_at = datetime('now')
+         SET name = ?, sk_number = NULL, start_date = ?, updated_at = datetime('now')
        WHERE organization_id = ? AND position = ? AND is_active = 1`
     );
-    const r1 = upd.run("Mayjen TNI (Pur) Dr. H. Ahmad Yani Basuki, M.Si.", null, root.id, "Ketua Umum");
-    const r2 = upd.run("Abidinsyah Siregar", null, root.id, "Sekretaris Jenderal");
-    // Bendahara Umum: tandai menunggu SK resmi, tanpa nama palsu
+    const realOfficers = PUSAT_OFFICERS.filter((o) => !o.name.startsWith("(Menunggu"));
+    for (const o of realOfficers) {
+      const r = upd.run(o.name, o.startDate, root.id, o.position);
+      console.log(`[apply] ${o.position}: ${r.changes} baris diperbarui`);
+    }
+    // Bendahara Umum: ganti HANYA bila masih placeholder — nama asli dari admin tidak disentuh
     const r3 = db
       .prepare(
         `UPDATE organization_officers
-           SET name = '(Menunggu SK resmi Bendahara Umum)', sk_number = NULL,
-               start_date = '2026-09-20', updated_at = datetime('now')
+           SET name = ?, sk_number = NULL, start_date = ?, updated_at = datetime('now')
          WHERE organization_id = ? AND position = 'Bendahara Umum' AND is_active = 1
-           AND name LIKE '%ISI DATA RESMI%'`
+           AND (name LIKE '%ISI DATA RESMI%' OR name LIKE '(Menunggu%')`
       )
-      .run(root.id);
-    console.log(`[apply] Pengurus: ketum=${r1.changes}, sekjen=${r2.changes}, bendahara=${r3.changes}`);
+      .run(
+        PUSAT_OFFICERS.find((o) => o.position === "Bendahara Umum")?.name ?? "(Menunggu pengesahan SK resmi dari PP IPHI)",
+        PUSAT_ORG.tenureStart,
+        root.id
+      );
+    console.log(`[apply] Bendahara Umum (placeholder): ${r3.changes} baris diperbarui`);
   }
 
-  // ---------- 5. CMS profil & sejarah ----------
-  const profil = `## Tentang IPHI
+  // ---------- 5. Halaman CMS resmi ----------
+  const hasUpdatedAt = "updated_at" in (db.prepare("SELECT * FROM content_pages LIMIT 1").get() ?? { updated_at: 1 });
+  const updPage = hasUpdatedAt
+    ? db.prepare("UPDATE content_pages SET body = ?, updated_at = datetime('now') WHERE slug = ?")
+    : db.prepare("UPDATE content_pages SET body = ? WHERE slug = ?");
+  updPage.run(CMS_PROFIL, "profil");
+  updPage.run(CMS_SEJARAH, "sejarah");
+  updPage.run(CMS_VISI_MISI, "visi-misi");
+  db.prepare("INSERT OR IGNORE INTO content_pages (slug, title, body) VALUES (?, ?, ?)").run(
+    "ad-art",
+    "AD/ART dan Hasil Muktamar",
+    CMS_AD_ART
+  );
+  console.log("[apply] CMS profil/sejarah/visi-misi disegarkan; ad-art dipastikan tersedia");
 
-Ikatan Persaudaraan Haji Indonesia (IPHI) adalah organisasi kebajikan independen, berakidah Islam, dan berasaskan Pancasila — wadah persaudaraan para alumni haji Indonesia yang bertujuan memelihara dan mengupayakan pelestarian haji mabrur guna meningkatkan partisipasi umat dalam pembangunan bangsa.
-
-**Berdiri:** melalui Muktamar 22–24 Sya'ban 1410 H, bertepatan 20–22 Maret 1990 M, di Jakarta.
-**Kedudukan:** meliputi seluruh wilayah Republik Indonesia.
-**Sekretariat Pusat:** Gedung Persaudaraan Haji, Jl. Tegalan No. 1, Matraman, Jakarta Timur 13140.
-**Telp/Faks:** (021) 8576645  ·  **Email:** ppiphi@yahoo.co.id
-**Merek & logo:** terdaftar pada Direktorat Jenderal Kekayaan Intelektual Kemenkumham RI (IDM000993315, 1 September 2022).
-
-Logo IPHI menggambarkan Ka'bah dengan kubah masjid dan lingkaran rantai berwarna hijau, kuning, hitam, dan putih, bertuliskan nama "Ikatan Persaudaraan Haji Indonesia (IPHI)" dalam satu kesatuan.
-
-## Tugas & Fungsi
-
-- Penyuluhan, pembimbingan, dan pembinaan kepada calon jemaah haji dan para haji Indonesia.
-- Wahana penghimpun potensi para haji, penyerap dan penyalur aspirasi umat.
-- Mempererat ukhuwah Islamiyah serta ikut menyukseskan program pembangunan bangsa.
-
-*Catatan: halaman ini dikelola administrator melalui CMS; narasi resmi final disahkan pengurus pusat.*`;
-
-  const sejarah = `## Sejarah IPHI
-
-IPHI didirikan melalui Muktamar pada 22–24 Sya'ban 1410 H, bertepatan 20–22 Maret 1990 M, di Jakarta, diprakarsai oleh organisasi persaudaraan haji yang ada saat itu. Ketua Umum pertama adalah almarhum Dr. H. Sulastomo, yang memimpin dua periode sejak organisasi berdiri.
-
-Di antara kiprah IPHI: ikut memprakarsai berdirinya Rumah Sakit Haji di empat embarkasi (Jakarta, Surabaya, Medan, dan Ujung Pandang), mendirikan bank prakreditan rakyat, menerbitkan Majalah Amanah, serta menyelenggarakan Turnamen Golf Amal IPHI.
-
-Pada 1 September 2022, merek dan logo IPHI resmi tercatat di Direktorat Jenderal Kekayaan Intelektual Kemenkumham RI dengan nomor IDM000993315 — hanya organisasi yang berhak menggunakan merek IPHI.
-
-Muktamar VIII (20 September 2026, Jakarta) memilih kembali Mayjen TNI (Pur) Dr. H. Ahmad Yani Basuki, M.Si. sebagai Ketua Umum Pengurus Pusat IPHI periode 2026–2031.
-
-*Catatan: narasi sejarah lengkap dan dokumen resmi ditambahkan pengurus pusat melalui CMS.*`;
-
-  const upPage = db.prepare("UPDATE content_pages SET body = ?, updated_at = datetime('now') WHERE slug = ?");
-  let hasUpdated = "updated_at" in (db.prepare("SELECT * FROM content_pages LIMIT 1").get() ?? { updated_at: 1 });
-  if (!hasUpdated) {
-    // skema tanpa updated_at -> hanya body
-    upPage = db.prepare("UPDATE content_pages SET body = ? WHERE slug = ?");
-    upPage.run(profil, "profil"); upPage.run(sejarah, "sejarah");
+  // ---------- 6. Berita hasil Muktamar VIII ----------
+  const existsNews = db.prepare("SELECT id FROM news_articles WHERE slug = ?").get(NEWS_MUKTAMAR_VIII.slug);
+  if (!existsNews) {
+    db.prepare(
+      `INSERT INTO news_articles (uuid, slug, title, excerpt, body, category, is_published, published_at, organization_id)
+       VALUES (?, ?, ?, ?, ?, ?, 1, ?, (SELECT id FROM organizations WHERE level = 'pusat' AND deleted_at IS NULL ORDER BY id LIMIT 1))`
+    ).run(
+      randomUUID(),
+      NEWS_MUKTAMAR_VIII.slug,
+      NEWS_MUKTAMAR_VIII.title,
+      NEWS_MUKTAMAR_VIII.excerpt,
+      NEWS_MUKTAMAR_VIII.body,
+      NEWS_MUKTAMAR_VIII.category,
+      NEWS_MUKTAMAR_VIII.publishedAt
+    );
+    console.log("[apply] Berita Muktamar VIII ditambahkan");
   } else {
-    upPage.run(profil, "profil");
-    upPage.run(sejarah, "sejarah");
+    console.log("[apply] Berita Muktamar VIII sudah ada — dilewati");
   }
-  console.log("[apply] CMS profil & sejarah diperbarui");
 
-  // ---------- 6. Audit ----------
+  // ---------- 7. Audit ----------
   db.prepare(
     `INSERT INTO audit_logs (actor_label, action, entity_type, entity_id, metadata)
      VALUES ('Inisialisasi Data Resmi (riset publik)', 'settings.official_data_apply', 'system_settings', 'org_logo_file_id', ?)`
   ).run(
     JSON.stringify({
-      note: "Data resmi IPHI diisi dari sumber publik; SK resmi & keputusan pengurus menyusul",
-      sources: [
-        "ihram.republika.co.id — merek & logo IPHI terdaftar Kemenkumham IDM000993315 (1 Sep 2022)",
-        "repository.umj.ac.id SK PW IPHI Jateng — letterhead Gedung Persaudaraan Haji, Jl. Tegalan No. 1 Matraman Jakarta Timur 13140, Telp/Fax (021) 8576645",
-        "repository.radenintan.ac.id SK PW IPHI Lampung — email ppiphi@yahoo.co.id / ppiphi2@gmail.com",
-        "hajinews.co.id — AD/ART: Muktamar 22-24 Sya'ban 1410 H / 20-22 Maret 1990; Ketua Umum Mayjen TNI (Pur) Dr. H. Ahmad Yani Basuki, M.Si.",
-        "khazanah.republika.co.id — Muktamar VIII 20 Sep 2026 Jakarta, Ahmad Yani Basuki 2026-2031, formatur Abidinsyah Siregar dkk",
-        "kemenag.go.id — Dr. H. Sulastomo Ketua Umum pertama (dua periode)",
-      ],
+      note: "Konten resmi IPHI (Muktamar VIII 2026) dari sumber publik terverifikasi; SK resmi menyusul",
+      sources: SOURCES,
       logoFileId,
     })
   );

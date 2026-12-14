@@ -37,10 +37,10 @@ jobs:
           cp dist/github-contribution-grid-snake.svg dist/github-contribution-grid-snake-dark.svg assets/snake/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet && git diff --cached --quiet; then
+          git add assets/snake
+          if git diff --cached --quiet; then
             echo "Tidak ada perubahan animasi."
             exit 0
           fi
-          git add assets/snake
           git commit -m "chore: perbarui animasi snake [skip ci]"
           git push origin main

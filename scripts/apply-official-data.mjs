@@ -64,12 +64,18 @@ const run = db.transaction(() => {
   const cur = getSetting.get("org_logo_file_id");
   if (cur?.value) {
     const row = db.prepare("SELECT id, storage_path FROM files WHERE id = ? AND kind = 'logo'").get(Number(cur.value));
-    if (row && existsSync(row.storage_path)) {
+    // Portabel: path absolut dari mesin lain tidak valid → fallback basename di STORAGE_DIR
+    const baseName = row ? String(row.storage_path).split(/[\\/]/).pop() : null;
+    const logoPath = row && existsSync(row.storage_path)
+      ? row.storage_path
+      : baseName && existsSync(join(STORAGE_DIR, baseName))
+        ? join(STORAGE_DIR, baseName)
+        : null;
+    if (logoPath) {
       logoFileId = row.id;
       // segarkan isi file dengan versi terbaru
-      copyFileSync(LOGO_SRC, row.storage_path);
-      const stat = db.prepare("SELECT size_bytes FROM files WHERE id = ?").get(row.id);
-      const png = readFileSync(row.storage_path);
+      copyFileSync(LOGO_SRC, logoPath);
+      const png = readFileSync(logoPath);
       db.prepare("UPDATE files SET size_bytes = ?, sha256 = ? WHERE id = ?").run(
         png.length, createHash("sha256").update(png).digest("hex"), row.id
       );
@@ -85,7 +91,7 @@ const run = db.transaction(() => {
         `INSERT INTO files (uuid, kind, mime, size_bytes, sha256, storage_path, uploaded_by)
          VALUES (?, 'logo', 'image/png', ?, ?, ?, NULL)`
       )
-      .run(fileUuid, png.length, createHash("sha256").update(png).digest("hex"), path);
+      .run(fileUuid, png.length, createHash("sha256").update(png).digest("hex"), `${fileUuid}.png`);
     logoFileId = Number(info.lastInsertRowid);
     setSetting.run("org_logo_file_id", String(logoFileId));
   }

@@ -1,0 +1,46 @@
+{
+  "name": "siphi-iphi-digital-ecosystem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SIPHI — Sistem Informasi dan Keanggotaan Ikatan Persaudaraan Haji Indonesia (IPHI Digital Ecosystem)",
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:seed": "node scripts/db-seed.mjs",
+    "db:setup": "node scripts/db-migrate.mjs && node scripts/db-seed.mjs",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "bwip-js": "^4.7.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.549.0",
+    "next": "^16.0.7",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sharp": "^0.34.5",
+    "tailwind-merge": "^3.3.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.16",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.10.1",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.2.5",
+    "@types/react-dom": "^19.2.3",
+    "class-variance-authority": "^0.7.1",
+    "tailwindcss": "^4.1.16",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true,
+    "sharp@0.35.6": true,
+    "sharp@0.34.5": true
+  }
+}

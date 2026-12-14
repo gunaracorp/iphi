@@ -1,0 +1,37 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# data runtime (database sqlite, upload foto) — JANGAN di-commit
+/data/
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.env
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# ZCode Sites deploy artifacts (build output + konfigurasi deployment)
+/.zcode-site/
+.zcode-site.json
+
+# Cache lokal & log
+/cache/
+*.log
+nohup.out
+
+# Kredensial development — JANGAN pernah di-commit ke repo publik
+docs/INITIAL-CREDENTIALS-DEV.txt

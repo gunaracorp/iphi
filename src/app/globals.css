@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* ============================================================
+   SIPHI DESIGN SYSTEM (Bagian I)
+   Identitas: hijau tua islami, emas, putih, abu netral.
+   Elegan-modern-berwibawa; tanpa ornamen berlebihan.
+   ============================================================ */
+@theme {
+  --color-primary: #0b5138;
+  --color-primary-dark: #073a28;
+  --color-primary-deep: #052b1e;
+  --color-primary-light: #146b4a;
+  --color-emerald-brand: #1f8a5f;
+  --color-emerald-soft: #e7f2ec;
+  --color-gold: #c6a327;
+  --color-gold-light: #e6cd7a;
+  --color-gold-soft: #f7efd8;
+  --color-cream: #f8f6ef;
+  --color-charcoal: #1e2a25;
+  --color-warmgray: #6b7268;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), Georgia, serif;
+
+  --shadow-card: 0 1px 2px rgb(30 42 37 / 0.06), 0 4px 16px rgb(30 42 37 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(30 42 37 / 0.08), 0 12px 32px rgb(30 42 37 / 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-cream text-charcoal antialiased;
+  font-family: var(--font-sans);
+}
+
+/* Aksesibilitas: fokus keyboard jelas */
+*:focus-visible {
+  @apply outline-2 outline-offset-2 outline-gold;
+}
+
+/* Garis emas halus di atas konten utama */
+.gold-hr {
+  @apply h-px border-0 bg-gradient-to-r from-transparent via-gold/60 to-transparent;
+}
+
+/* Kartu premium */
+.premium-card {
+  @apply rounded-2xl border border-black/5 bg-white shadow-card;
+}
+
+/* Judul seksi */
+.section-title {
+  @apply font-serif text-2xl font-semibold text-primary md:text-3xl;
+}
+
+/* Tabel data admin */
+.data-table th {
+  @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-warmgray;
+}
+.data-table td {
+  @apply px-4 py-3 text-sm;
+}
+.data-table tbody tr {
+  @apply border-t border-black/5 transition-colors hover:bg-emerald-soft/40;
+}
+
+/* Progres wizard */
+.wizard-step-active {
+  @apply bg-primary text-white shadow-card;
+}
+.wizard-step-done {
+  @apply bg-emerald-brand/15 text-primary-light;
+}
+
+/* Cetak KTA */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+}

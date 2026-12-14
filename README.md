@@ -268,11 +268,11 @@ Untuk produksi permanen (VPS/Docker), ikuti [docs/DEPLOYMENT.md](docs/DEPLOYMENT
 ## Animasi Kontributor
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gunaracorp/iphi/output/github-contribution-grid-snake-dark.svg" />
-  <img src="https://raw.githubusercontent.com/gunaracorp/iphi/output/github-contribution-grid-snake.svg" width="100%" alt="Animasi ular kontribusi"/>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/snake/github-contribution-grid-snake-dark.svg" />
+  <img src="assets/snake/github-contribution-grid-snake.svg" width="100%" alt="Animasi ular kontribusi"/>
 </picture>
 
-*(Dihasilkan otomatis oleh GitHub Actions setiap push — lihat `.github/workflows/snake.yml`.)*
+*(Dihasilkan otomatis oleh GitHub Actions setiap push ke `main` — lihat `.github/workflows/snake.yml`.)*
 
 ---
 

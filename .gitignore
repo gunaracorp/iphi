@@ -35,3 +35,4 @@ nohup.out
 
 # Kredensial development — JANGAN pernah di-commit ke repo publik
 docs/INITIAL-CREDENTIALS-DEV.txt
+/dist/

@@ -36,3 +36,6 @@ nohup.out
 # Kredensial development — JANGAN pernah di-commit ke repo publik
 docs/INITIAL-CREDENTIALS-DEV.txt
 /dist/
+
+# Prisma client hasil generate (jangan di-commit; dibuat saat build)
+/src/generated/

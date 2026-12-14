@@ -85,7 +85,7 @@ Sistem ini sudah berjalan di produksi dengan **data resmi IPHI hasil riset sumbe
 ### Organisasi & CMS
 - Struktur pengurus hierarkis (Pengurus Pusat → Wilayah → Daerah)
 - Unggah dokumen SK resmi pengurus (PDF/gambar, tervalidasi)
-- CMS berita & agenda, halaman profil/sejarah/visi-misi/FAQ
+- CMS lengkap: berita & pengumuman, agenda/kegiatan, DAN **editor halaman statis** (Profil, Sejarah, Visi & Misi, FAQ, Kebijakan Privasi, Ketentuan) langsung dari dashboard admin
 - Pengaturan organisasi: logo resmi, kontak sekretariat, masa bakti
 - Log audit dengan pencatatan aktor, entitas, dan IP
 
@@ -150,7 +150,9 @@ flowchart LR
 | Gambar | sharp | Re-encode aman, strip metadata, kompresi |
 | Kartu | SVG + pdf-lib, qrcode + bwip-js | KTA PNG/PDF + QR + barcode |
 | Validasi | zod | Validasi input di seluruh API |
-| Deployment | ZCode Sites (Node 24, Debian 12) | Health check `GET /` 200 |
+| Monitoring | Sentry 11 (auto-setup integrasi Vercel) | Error server & browser + source map |
+| Data produksi | Prisma 7 + Prisma Postgres (skema 45 tabel siap) | Jalur cutover PostgreSQL Vercel |
+| Deployment | ZCode Sites (live) & Vercel (integrasi 2 marketplace) | Health check `GET /` 200 |
 
 ---
 
@@ -173,7 +175,11 @@ npm run db:setup
 # 4. Data resmi IPHI: logo, pengurus, CMS, jejak audit sumber
 node scripts/apply-official-data.mjs
 
-# 5. Jalankan
+# 5. Uji end-to-end alur inti (daftar+foto → approve → KTA terbit)
+BASE_URL=http://localhost:3000 ADMIN_EMAIL=<email> ADMIN_PASSWORD=<sandi> \
+  node scripts/e2e-registration-kta.mjs
+
+# 6. Jalankan
 npm run dev          # http://localhost:3000
 npm run build && npm start   # mode produksi
 ```
@@ -241,6 +247,7 @@ Data organisasi di atas diisi dari **enam sumber publik terverifikasi**, tercata
 
 ## Deployment
 
+### ZCode Sites — live production
 Portal live berjalan di [ZCode Sites](https://siphi-iphi-3fbu.zai-ai.site) dengan pola self-host standar Next.js:
 
 - `output: "standalone"` — `.next/standalone` berisi `server.js` + `node_modules` hasil trace
@@ -251,6 +258,17 @@ Portal live berjalan di [ZCode Sites](https://siphi-iphi-3fbu.zai-ai.site) denga
 
 Untuk produksi permanen (VPS/Docker), ikuti [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) dan migrasi ke PostgreSQL sesuai [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+### Vercel — dengan Sentry & Prisma auto-setup
+Repositori ini siap deploy ke Vercel dengan **dua integrasi marketplace**: **Sentry** (monitoring) dan **Prisma Postgres** (database managed) — keduanya auto-membuat akun dan menyuntikkan env var saat deploy, tanpa konfigurasi manual.
+
+- `src/instrumentation.ts` + `src/instrumentation-client.ts` — init Sentry otomatis saat env tersedia (no-op tanpa DSN)
+- `next.config.ts` — `withSentryConfig` untuk source map & release
+- `prisma/schema.prisma` — skema **45 tabel** hasil mirror dari skema SQLite hidup (generator: `scripts/generate-prisma-schema.mjs`)
+- `src/lib/prisma.ts` — klien Prisma 7 dengan driver adapter (rust-free)
+- `vercel.json` — build menjalankan `prisma generate && next build`
+
+Panduan langkah demi langkah: **[docs/VERCEL-DEPLOY.md](docs/VERCEL-DEPLOY.md)**.
+
 ---
 
 ## Peta Jalan
@@ -259,8 +277,9 @@ Untuk produksi permanen (VPS/Docker), ikuti [docs/DEPLOYMENT.md](docs/DEPLOYMENT
 | --- | --- | --- |
 | 1–3 | Fondasi, keanggotaan, KTA digital + QR | Selesai |
 | 4 | Data resmi IPHI + logo + CMS + audit sumber | Selesai |
+| 4.5 | CMS editor halaman statis + uji E2E otomatis + Sentry + Prisma | Selesai |
 | 5 | Modul keuangan & iuran; kegiatan + QR check-in | Siap dibangun (tabel dasar tersedia) |
-| 6 | Hardening produksi: CSP ketat + nonce, PostgreSQL | Direncanakan |
+| 6 | Hardening produksi: CSP ketat + nonce, cutover Prisma Postgres | Direncanakan |
 | 7 | Integrasi WhatsApp/OTP & payment gateway | Menunggu kontrak resmi |
 
 ---

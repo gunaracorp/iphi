@@ -51,6 +51,7 @@ export function AdminSidebar({
     { href: "/admin/keuangan", label: "Keuangan & Iuran", icon: "finance", permission: "finance.view" },
     { href: "/admin/kegiatan", label: "Kegiatan & QR Check-in", icon: "events", permission: "event.view" },
     { href: "/admin/berita", label: "Berita & Pengumuman", icon: "news", permission: "news.view" },
+    { href: "/admin/halaman", label: "Halaman Statis (CMS)", icon: "news", permission: "news.view" },
     { href: "/admin/audit", label: "Jejak Audit", icon: "audit", permission: "audit.view" },
     { href: "/admin/pengaturan", label: "Pengaturan Sistem", icon: "settings", permission: "settings.manage" },
   ];

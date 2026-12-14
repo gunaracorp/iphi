@@ -1,0 +1,661 @@
+// prisma/schema.prisma — GENERATE OTOMATIS dari skema SQLite SIPHI.
+// Sumber: scripts/generate-prisma-schema.mjs (jalankan ulang bila migrasi berubah).
+//
+// Lokal/dev   : provider "sqlite" + driver adapter @prisma/adapter-better-sqlite3
+// Produksi    : ganti provider ke "postgresql" lalu `prisma db push` (lihat docs/VERCEL-DEPLOY.md)
+//
+// Catatan desain: FK saat ini dipetakan sebagai kolom skalar berkom komentar
+// /// FK -> tabel.kolom. Deklarasi relasi eksplisit menyusul pada tahap cutover
+// Postgres agar tidak mengubah perilaku layer SQLite yang sedang berjalan.
+
+generator prisma_client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model announcements {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  title String
+  body String
+  level String @default("nasional")
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  isPublished Int @map("is_published") @default(0)
+  publishedAt String @map("published_at")
+  /// FK -> author table
+  authorId Int @map("author_id")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+}
+
+model auditLogs {
+  id Int @id @default(autoincrement())
+  /// FK -> actor_user table
+  actorUserId Int @map("actor_user_id")
+  actorLabel String @map("actor_label")
+  action String
+  entityType String @map("entity_type")
+  /// FK -> entity table
+  entityId String @map("entity_id")
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  ip String
+  metadata String
+  createdAt String @map("created_at")
+  @@map("audit_logs")
+}
+
+model beneficiaries {
+  id Int @id @default(autoincrement())
+  /// FK -> program table
+  programId Int @map("program_id")
+  name String
+  identifier String
+  category String
+  amount Int
+  note String
+  createdAt String @map("created_at")
+}
+
+model cardIssuanceHistory {
+  id Int @id @default(autoincrement())
+  /// FK -> card table
+  cardId Int @map("card_id")
+  action String
+  /// FK -> actor_user table
+  actorUserId Int @map("actor_user_id")
+  note String
+  createdAt String @map("created_at")
+  @@map("card_issuance_history")
+}
+
+model contentPages {
+  id Int @id @default(autoincrement())
+  slug String @unique
+  title String
+  body String
+  isPublished Int @map("is_published") @default(1)
+  updatedAt String @map("updated_at")
+  @@map("content_pages")
+}
+
+model documentArchives {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  title String
+  category String @default("umum")
+  /// FK -> file table
+  fileId Int @map("file_id")
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  letterNumber String @map("letter_number")
+  letterDate String @map("letter_date")
+  direction String
+  disposition String
+  status String @default("arsip")
+  revisionOf Int @map("revision_of")
+  uploadedBy Int @map("uploaded_by")
+  createdAt String @map("created_at")
+  deletedAt String @map("deleted_at")
+  @@map("document_archives")
+}
+
+model duesConfigurations {
+  id Int @id @default(autoincrement())
+  code String @unique
+  name String
+  amount Int
+  period String @default("tahunan")
+  isActive Int @map("is_active") @default(0)
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  createdAt String @map("created_at")
+  @@map("dues_configurations")
+}
+
+model eventAttendance {
+  id Int @id @default(autoincrement())
+  /// FK -> event table
+  eventId Int @map("event_id")
+  /// FK -> member table
+  memberId Int @map("member_id")
+  /// FK -> registration table
+  registrationId Int @map("registration_id")
+  checkedInAt String @map("checked_in_at")
+  method String @default("qr")
+  @@map("event_attendance")
+}
+
+model eventPhotos {
+  id Int @id @default(autoincrement())
+  /// FK -> event table
+  eventId Int @map("event_id")
+  /// FK -> file table
+  fileId Int @map("file_id")
+  caption String
+  createdAt String @map("created_at")
+  @@map("event_photos")
+}
+
+model eventRegistrations {
+  id Int @id @default(autoincrement())
+  /// FK -> event table
+  eventId Int @map("event_id")
+  /// FK -> member table
+  memberId Int @map("member_id")
+  /// FK -> user table
+  userId Int @map("user_id")
+  name String
+  phoneNormalized String @map("phone_normalized")
+  status String @default("registered")
+  createdAt String @map("created_at")
+  @@map("event_registrations")
+}
+
+model events {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  title String
+  description String
+  location String
+  startAt String @map("start_at")
+  endAt String @map("end_at")
+  quota Int
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  status String @default("planned")
+  isPublished Int @map("is_published") @default(1)
+  createdBy Int @map("created_by")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+}
+
+model files {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  kind String @default("photo")
+  /// FK -> owner_user table
+  ownerUserId Int @map("owner_user_id")
+  mime String
+  sizeBytes Int @map("size_bytes")
+  sha256 String
+  storagePath String @map("storage_path")
+  width Int
+  height Int
+  uploadedBy Int @map("uploaded_by")
+  createdAt String @map("created_at")
+}
+
+model financialTransactions {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  transactionNumber String @map("transaction_number") @unique
+  type String
+  category String
+  amount Int
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  note String
+  /// FK -> payment table
+  paymentId Int @map("payment_id")
+  recordedBy Int @map("recorded_by")
+  checkedBy Int @map("checked_by")
+  approvedBy Int @map("approved_by")
+  transactionDate String @map("transaction_date")
+  createdAt String @map("created_at")
+  @@map("financial_transactions")
+}
+
+model geographicalRegions {
+  id Int @id @default(autoincrement())
+  code String @unique
+  name String
+  level String
+  /// FK -> parent table
+  parentId Int @map("parent_id")
+  @@map("geographical_regions")
+}
+
+model invoices {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  invoiceNumber String @map("invoice_number") @unique
+  /// FK -> member table
+  memberId Int @map("member_id")
+  /// FK -> dues_configuration table
+  duesConfigurationId Int @map("dues_configuration_id")
+  amount Int
+  periodLabel String @map("period_label")
+  dueDate String @map("due_date")
+  status String @default("open")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+}
+
+model memberNumberCounters {
+  year Int @id
+  lastSeq Int @map("last_seq") @default(0)
+  @@map("member_number_counters")
+}
+
+model members {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  memberNumber String @map("member_number") @unique
+  /// FK -> user table
+  userId Int @map("user_id")
+  /// FK -> membership_type table
+  membershipTypeId Int @map("membership_type_id")
+  fullName String @map("full_name")
+  gender String
+  phoneNormalized String @map("phone_normalized")
+  email String
+  addressText String @map("address_text")
+  /// FK -> org_unit table
+  orgUnitId Int @map("org_unit_id")
+  /// FK -> photo_file table
+  photoFileId Int @map("photo_file_id")
+  status String @default("aktif")
+  joinedAt String @map("joined_at")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  deletedAt String @map("deleted_at")
+}
+
+model membershipApplications {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  registrationNumber String @map("registration_number") @unique
+  /// FK -> user table
+  userId Int @map("user_id")
+  fullName String @map("full_name")
+  phoneNormalized String @map("phone_normalized")
+  email String
+  addressText String @map("address_text")
+  gender String
+  /// FK -> org_unit table
+  orgUnitId Int @map("org_unit_id")
+  /// FK -> membership_type table
+  membershipTypeId Int @map("membership_type_id")
+  /// FK -> photo_file table
+  photoFileId Int @map("photo_file_id")
+  statementAgreed Int @map("statement_agreed") @default(0)
+  privacyConsented Int @map("privacy_consented") @default(0)
+  status String @default("submitted")
+  reviewNotes String @map("review_notes")
+  submittedAt String @map("submitted_at")
+  reviewedAt String @map("reviewed_at")
+  reviewedBy Int @map("reviewed_by")
+  approvedAt String @map("approved_at")
+  approvedBy Int @map("approved_by")
+  /// FK -> member table
+  memberId Int @map("member_id")
+  source String @default("mandiri")
+  ipCreated String @map("ip_created")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  @@map("membership_applications")
+}
+
+model membershipCards {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  cardCode String @map("card_code") @unique
+  /// FK -> member table
+  memberId Int @map("member_id")
+  status String @default("pending")
+  issuedAt String @map("issued_at")
+  expiresAt String @map("expires_at")
+  issuedBy Int @map("issued_by")
+  /// FK -> replaced_by_card table
+  replacedByCardId Int @map("replaced_by_card_id")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  @@map("membership_cards")
+}
+
+model membershipHistory {
+  id Int @id @default(autoincrement())
+  /// FK -> member table
+  memberId Int @map("member_id")
+  eventType String @map("event_type")
+  fromValue String @map("from_value")
+  toValue String @map("to_value")
+  note String
+  /// FK -> actor_user table
+  actorUserId Int @map("actor_user_id")
+  createdAt String @map("created_at")
+  @@map("membership_history")
+}
+
+model membershipTypes {
+  id Int @id @default(autoincrement())
+  code String @unique
+  name String
+  description String
+  isActive Int @map("is_active") @default(1)
+  createdAt String @map("created_at")
+  @@map("membership_types")
+}
+
+model newsArticles {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  slug String @unique
+  title String
+  excerpt String
+  body String
+  category String @default("berita")
+  /// FK -> cover_file table
+  coverFileId Int @map("cover_file_id")
+  isPublished Int @map("is_published") @default(0)
+  publishedAt String @map("published_at")
+  /// FK -> author table
+  authorId Int @map("author_id")
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  views Int @default(0)
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  @@map("news_articles")
+}
+
+model notifications {
+  id Int @id @default(autoincrement())
+  /// FK -> user table
+  userId Int @map("user_id")
+  title String
+  body String
+  category String @default("umum")
+  link String
+  isRead Int @map("is_read") @default(0)
+  createdAt String @map("created_at")
+}
+
+model numberSequences {
+  name String
+  year Int
+  lastSeq Int @map("last_seq") @default(0)
+  @@id([name, year])
+  @@map("number_sequences")
+}
+
+model organizationOfficers {
+  id Int @id @default(autoincrement())
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  /// FK -> member table
+  memberId Int @map("member_id")
+  name String
+  position String
+  positionOrder Int @map("position_order") @default(100)
+  phone String
+  skNumber String @map("sk_number")
+  isActive Int @map("is_active") @default(1)
+  startDate String @map("start_date")
+  endDate String @map("end_date")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  skDate String @map("sk_date")
+  /// FK -> sk_file table
+  skFileId Int @map("sk_file_id")
+  note String
+  @@map("organization_officers")
+}
+
+model organizations {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  code String @unique
+  name String
+  level String
+  /// FK -> parent table
+  parentId Int @map("parent_id")
+  address String
+  workArea String @map("work_area")
+  phone String
+  email String
+  isActive Int @map("is_active") @default(1)
+  skNumber String @map("sk_number")
+  skDate String @map("sk_date")
+  tenureStart String @map("tenure_start")
+  tenureEnd String @map("tenure_end")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  deletedAt String @map("deleted_at")
+}
+
+model payments {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  /// FK -> invoice table
+  invoiceId Int @map("invoice_id")
+  /// FK -> member table
+  memberId Int @map("member_id")
+  amount Int
+  method String @default("transfer_manual")
+  /// FK -> proof_file table
+  proofFileId Int @map("proof_file_id")
+  status String @default("menunggu_verifikasi")
+  verifiedBy Int @map("verified_by")
+  verifiedAt String @map("verified_at")
+  gatewayRef String @map("gateway_ref")
+  createdAt String @map("created_at")
+}
+
+model permissions {
+  id Int @id @default(autoincrement())
+  code String @unique
+  module String
+  description String
+}
+
+model privacyConsents {
+  id Int @id @default(autoincrement())
+  /// FK -> user table
+  userId Int @map("user_id")
+  /// FK -> application table
+  applicationId Int @map("application_id")
+  /// FK -> member table
+  memberId Int @map("member_id")
+  consentType String @map("consent_type")
+  granted Int @default(1)
+  policyVersion String @map("policy_version")
+  ip String
+  createdAt String @map("created_at")
+  @@map("privacy_consents")
+}
+
+model privacyRequests {
+  id Int @id @default(autoincrement())
+  /// FK -> user table
+  userId Int @map("user_id")
+  /// FK -> member table
+  memberId Int @map("member_id")
+  requestType String @map("request_type")
+  detail String
+  status String @default("baru")
+  handledBy Int @map("handled_by")
+  handledAt String @map("handled_at")
+  createdAt String @map("created_at")
+  @@map("privacy_requests")
+}
+
+model qrTokens {
+  id Int @id @default(autoincrement())
+  /// FK -> card table
+  cardId Int @map("card_id")
+  tokenHash String @map("token_hash") @unique
+  tokenHint String @map("token_hint")
+  tokenEncrypted String @map("token_encrypted")
+  status String @default("active")
+  issuedAt String @map("issued_at")
+  revokedAt String @map("revoked_at")
+  revokedBy Int @map("revoked_by")
+  @@map("qr_tokens")
+}
+
+model receipts {
+  id Int @id @default(autoincrement())
+  /// FK -> payment table
+  paymentId Int @map("payment_id")
+  receiptNumber String @map("receipt_number") @unique
+  issuedAt String @map("issued_at")
+  issuedBy Int @map("issued_by")
+}
+
+model registrationCounters {
+  year Int @id
+  lastSeq Int @map("last_seq") @default(0)
+  @@map("registration_counters")
+}
+
+model rolePermissions {
+  roleId Int @map("role_id")
+  permissionId Int @map("permission_id")
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model roles {
+  id Int @id @default(autoincrement())
+  code String @unique
+  name String
+  level Int @default(100)
+  description String
+  isSystem Int @map("is_system") @default(1)
+}
+
+model schemaMigrations {
+  filename String @id
+  appliedAt String @map("applied_at")
+  @@map("schema_migrations")
+}
+
+model sessions {
+  id Int @id @default(autoincrement())
+  tokenHash String @map("token_hash") @unique
+  /// FK -> user table
+  userId Int @map("user_id")
+  ip String
+  userAgent String @map("user_agent")
+  expiresAt String @map("expires_at")
+  createdAt String @map("created_at")
+}
+
+model socialPrograms {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  name String
+  type String @default("santunan")
+  description String
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  startDate String @map("start_date")
+  endDate String @map("end_date")
+  budget Int
+  status String @default("rencana")
+  createdBy Int @map("created_by")
+  createdAt String @map("created_at")
+  @@map("social_programs")
+}
+
+model supportTicketReplies {
+  id Int @id @default(autoincrement())
+  /// FK -> ticket table
+  ticketId Int @map("ticket_id")
+  /// FK -> user table
+  userId Int @map("user_id")
+  authorLabel String @map("author_label")
+  isStaff Int @map("is_staff") @default(0)
+  body String
+  createdAt String @map("created_at")
+  @@map("support_ticket_replies")
+}
+
+model supportTickets {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  ticketNumber String @map("ticket_number") @unique
+  /// FK -> user table
+  userId Int @map("user_id")
+  requesterName String @map("requester_name")
+  requesterPhone String @map("requester_phone")
+  requesterEmail String @map("requester_email")
+  category String @default("pertanyaan")
+  subject String
+  body String
+  priority String @default("normal")
+  status String @default("open")
+  assignedTo Int @map("assigned_to")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  @@map("support_tickets")
+}
+
+model systemSettings {
+  key String @id
+  value String
+  description String
+  updatedBy Int @map("updated_by")
+  updatedAt String @map("updated_at")
+  @@map("system_settings")
+}
+
+model userRoles {
+  id Int @id @default(autoincrement())
+  /// FK -> user table
+  userId Int @map("user_id")
+  /// FK -> role table
+  roleId Int @map("role_id")
+  /// FK -> organization table
+  organizationId Int @map("organization_id")
+  grantedBy Int @map("granted_by")
+  grantedAt String @map("granted_at")
+  @@map("user_roles")
+}
+
+model users {
+  id Int @id @default(autoincrement())
+  uuid String @unique
+  email String @unique
+  phoneNormalized String @map("phone_normalized") @unique
+  passwordHash String @map("password_hash")
+  fullName String @map("full_name")
+  status String @default("active")
+  mustChangePassword Int @map("must_change_password") @default(0)
+  lastLoginAt String @map("last_login_at")
+  failedLoginCount Int @map("failed_login_count") @default(0)
+  lockedUntil String @map("locked_until")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  deletedAt String @map("deleted_at")
+}
+
+model verificationRequests {
+  id Int @id @default(autoincrement())
+  ip String
+  tokenPreview String @map("token_preview")
+  result String
+  createdAt String @map("created_at")
+  @@map("verification_requests")
+}
+
+model volunteers {
+  id Int @id @default(autoincrement())
+  /// FK -> member table
+  memberId Int @map("member_id")
+  /// FK -> user table
+  userId Int @map("user_id")
+  name String
+  phoneNormalized String @map("phone_normalized")
+  skills String
+  isActive Int @map("is_active") @default(1)
+  createdAt String @map("created_at")
+}

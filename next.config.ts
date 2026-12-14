@@ -1,10 +1,13 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 /**
  * Konfigurasi Next.js — SIPHI / IPHI Digital Ecosystem
  *
- * Catatan keamanan (Tahap 8 Hardening akan menambah CSP ketat dengan nonce):
- * - Header dasar sudah diset di sini.
+ * - output "standalone": self-host (Docker / ZCode Sites) — .next/standalone
+ *   berisi server.js + node_modules hasil trace, siap dijalankan `node server.js`.
+ * - Sentry: pembungkus withSentryConfig aktif hanya bila env SENTRY_* tersedia
+ *   (disuntik otomatis oleh integrasi marketplace Sentry saat deploy Vercel).
  * - File upload & foto anggota disajikan lewat route /api/files/[id] dengan
  *   otorisasi backend, BUKAN folder public/ statis.
  */
@@ -14,7 +17,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["better-sqlite3", "sharp"],
+  serverExternalPackages: [
+    "better-sqlite3",
+    "sharp",
+    "@prisma/client",
+    "@prisma/adapter-better-sqlite3",
+  ],
   // Izinkan akses sumber daya dev (font/HMR/RSC) dari host gateway preview
   // dan akses lokal 127.0.0.1 — diperlukan agar hidrasi berjalan di preview.
   allowedDevOrigins: ["127.0.0.1", "localhost", "*.space-z.ai"],
@@ -36,4 +44,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  // Diisi otomatis oleh integrasi Sentry di Vercel; tanpa env ini build
+  // berjalan normal tanpa upload source map.
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: true,
+});

@@ -10,8 +10,16 @@ Panduan deploy SIPHI ke Vercel dengan **dua integrasi marketplace yang auto-setu
 | Mode | Database | Status | Keterangan |
 | --- | --- | --- | --- |
 | Self-host (ZCode Sites/Docker) | SQLite + better-sqlite3 | **Aktif & live** | Cepat, sinkron, cocok monolit |
-| Vercel — mode demo | SQLite di `/tmp` (ephemeral) | Berfungsi, data hilang per instance | Hanya untuk melihat-lihat UI |
+| Vercel — mode demo | SQLite di `/tmp` (ephemeral, **bootstrap otomatis**) | **Berfungsi penuh sejak cold start** | Demo/preview: situs hidup + login admin, data demo tersedia otomatis |
 | Vercel — mode produksi | **Prisma Postgres** (integrasi marketplace) | Skema siap (45 tabel) | Tahap cutover layer kueri bertahap |
+
+> **Bootstrap otomatis (anti-halaman error):** sejak rilis perbaikan ini,
+> saat berjalan di Vercel aplikasi OTOMATIS membuat database di `/tmp/siphi/`,
+> menjalankan seluruh migrasi (SQL tersemat — tanpa akses filesystem tambahan)
+> lalu mengisi data awal (sumber sama dengan `npm run db:seed`) pada cold start
+> pertama. Tidak ada lagi halaman "Ups — Terjadi Kendala Sementara" akibat
+> database tidak siap. Bila /tmp pun gagal, aplikasi turun ke SQLite in-memory
+> sehingga situs tetap hidup (log console mencatat degradasi).
 
 > **Jujur & penting:** filesystem Vercel bersifat read-only/ephemeral untuk fungsi.
 > SQLite file tidak bertahan di sana. Prisma Postgres + kontrak lengkap sudah
@@ -52,9 +60,10 @@ npx prisma contract emit    # samakan kontrak (opsional, file sudah di-commit)
 npx prisma db init          # membuat 45 tabel di Prisma Postgres + tanda tangan kontrak
 ```
 
-> Bila hanya ingin **mode demo** tanpa database: lewati langkah ini dan set
-> `DATABASE_PATH=/tmp/siphi.db` (data hilang saat instance hangus — cukup untuk
-> mencoba UI).
+> Bila hanya ingin **mode demo** tanpa database: lewati langkah ini. **Tidak
+> perlu set `DATABASE_PATH` apa pun** — saat `VERCEL=1` aplikasi otomatis pakai
+> `/tmp/siphi/siphi.db`, bootstrap migrasi + seed data awal berjalan sendiri
+> pada cold start pertama (lihat catatan "Bootstrap otomatis" di atas).
 
 ### 3. Aktifkan integrasi **Sentry** (monitoring)
 - Pada dialog integrasi yang sama (atau [vercel.com/integrations/sentry](https://vercel.com/integrations/sentry)),
@@ -75,9 +84,17 @@ npx prisma db init          # membuat 45 tabel di Prisma Postgres + tanda tangan
 | `POSTGRES_PRISMA_URL` | otomatis (integrasi Prisma) | jangan isi manual |
 | `NEXT_PUBLIC_SENTRY_DSN` dst. | otomatis (integrasi Sentry) | jangan isi manual |
 | `SESSION_SECRET` | **ya** | `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
-| `DATABASE_PATH` | mode demo saja | `/tmp/siphi.db` |
-| `STORAGE_DIR` | mode demo saja | `/tmp/siphi-uploads` |
+| `SEED_ADMIN_PASSWORD` | mode demo — sangat disarankan | password awal akun `superadmin@siphi-dev.local`; bila kosong, password acak dibuat & dicetak SEKALI ke Runtime Logs |
+| `SEED_DEMO_PASSWORD` | mode demo — opsional | password awal akun demo `anggota.demo@siphi-dev.local` (portal anggota) |
+| `DATABASE_PATH` | tidak perlu | kosongkan — otomatis `/tmp/siphi/siphi.db` di Vercel |
+| `STORAGE_DIR` | tidak perlu | kosongkan — otomatis `/tmp/siphi/uploads` di Vercel |
 | `SENTRY_ENVIRONMENT` | opsional | `production` |
+
+> **Login pertama di Vercel (mode demo):** set `SEED_ADMIN_PASSWORD`, deploy,
+> lalu login di `/login` dengan email `superadmin@siphi-dev.local`. Akun menuntut
+> pergantian password saat login pertama (`must_change_password`). Bila env
+> tidak diset, ambil password acak dari **Vercel → Logs** (baris
+> `KREDENSIAL superadmin@...`) — hanya pemilik project yang dapat membaca log.
 
 ### 5. Deploy
 Klik **Deploy**. Health check: `GET /` harus 200. Setelah live, uji cepat:
@@ -93,10 +110,11 @@ curl -o /dev/null -w "%{http_code}\n" https://<domain-anda>.vercel.app/api/publi
 
 | Fitur | Status di Vercel | Sebab | Solusi |
 | --- | --- | --- | --- |
-| Halaman publik, CMS, admin UI | Berfungsi | — | — |
-| Data (anggota, KTA, iuran) | Mode demo: ephemeral | fs Vercel | Cutover Prisma Postgres |
+| Halaman publik, CMS, admin UI | **Berfungsi (bootstrap otomatis)** | — | — |
+| Data (anggota, KTA, iuran) | Mode demo: ephemeral per instance | fs Vercel | Cutover Prisma Postgres |
 | Foto/KTA render | Berfungsi (sharp) | — | Uploads di `/tmp` tak bertahan |
-| Upload dokumen SK | Sementara | fs Vercel | Vercel Blob / S3 pada fase cutover |
+| Upload foto/dokumen | Sementara (`/tmp/siphi/uploads`) | fs Vercel | Vercel Blob / S3 pada fase cutover |
+| Sesi login | Berlaku selama instance hidup | DB di /tmp | Setelah cutover Postgres: normal |
 
 ## Keamanan
 

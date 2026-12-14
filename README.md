@@ -267,6 +267,12 @@ Repositori ini siap deploy ke Vercel dengan **dua integrasi marketplace**: **Sen
 - `prisma/schema.json` + `prisma/schema.d.ts` — kontrak ter-emit (`npm run prisma:emit`), di-commit setara package-lock
 - `src/lib/prisma.ts` — klien **Prisma 8** berbasis kontrak (`@prisma/orm-sqlite`, nol generate)
 - `vercel.json` — build `next build` murni; Prisma 8 tak butuh langkah generate saat build
+- **Bootstrap otomatis** — di Vercel, database SQLite dibuat di `/tmp/siphi/` pada
+  cold start pertama: migrasi tersemat (`src/generated/migrations.generated.ts`,
+  generator `npm run migrations:embed`) + seed data awal (`scripts/lib/seed-core.mjs`,
+  satu sumber dengan `npm run db:seed`). Situs langsung hidup dengan data demo —
+  tidak ada halaman error "database tidak siap". Login awal via
+  `SEED_ADMIN_PASSWORD` (atau ambil password acak dari Runtime Logs).
 
 Panduan langkah demi langkah: **[docs/VERCEL-DEPLOY.md](docs/VERCEL-DEPLOY.md)**.
 

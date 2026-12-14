@@ -4,7 +4,9 @@ import { getDb } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.APP_URL || "http://localhost:3000";
+  const base =
+    process.env.APP_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
   const statics = ["", "/profil", "/sejarah", "/visi-misi", "/berita", "/agenda", "/verifikasi", "/kontak", "/faq", "/kebijakan-privasi", "/ketentuan-penggunaan", "/daftar"];
   let news: Array<{ slug: string; published_at: string | null }> = [];
   try {

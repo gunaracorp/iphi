@@ -12,7 +12,8 @@
     "db:setup": "node scripts/db-migrate.mjs && node scripts/db-seed.mjs",
     "prisma:emit": "prisma contract emit",
     "smoke:prisma8": "node scripts/smoke-prisma8.mjs",
-    "lint": "next lint"
+    "lint": "next lint",
+    "migrations:embed": "node scripts/embed-migrations.mjs"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "8.0.0-rc.28",

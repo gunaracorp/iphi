@@ -15,7 +15,11 @@ import sharp from "sharp";
 export const ALLOWED_PHOTO_MIME = ["image/jpeg", "image/png", "image/webp"];
 
 function storageDir(): string {
-  const configured = process.env.STORAGE_DIR || "./data/uploads";
+  // Vercel/serverless: filesystem project read-only — pakai /tmp (writable).
+  // Data upload bersifat ephemeral di sana; produksi persisten = Prisma
+  // Postgres + object storage (lihat docs/VERCEL-DEPLOY.md).
+  const configured =
+    process.env.STORAGE_DIR || (process.env.VERCEL ? "/tmp/siphi/uploads" : "./data/uploads");
   const abs = configured.startsWith("./")
     ? join(process.cwd(), /* turbopackIgnore: true */ configured.replace("./", ""))
     : configured;

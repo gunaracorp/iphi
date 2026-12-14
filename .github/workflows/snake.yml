@@ -15,8 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout repo (mendukung object-format SHA-256)
+      - name: Checkout repo (by branch — repo SHA-256 tidak mendukung fetch by object-id)
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Generate snake SVG
         uses: Platane/snk/svg-only@v3

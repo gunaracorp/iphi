@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Setel format objek git global (repo SHA-256)
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Checkout repo (by branch — repo SHA-256 tidak mendukung fetch by object-id)
         uses: actions/checkout@v4
         with:
